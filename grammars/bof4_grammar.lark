@@ -1,0 +1,77 @@
+%import common.DIGIT -> DIGIT
+%import common.HEXDIGIT -> HEXDIGIT
+%import common.CNAME -> CNAME
+%import common.ESCAPED_STRING -> ESCAPED_STRING 
+%import common.WS
+%ignore WS
+
+INT: /[0-9]+/
+NEWLINE: /\r?\n/
+HEXINT: /0x[0-9a-fA-F]+/
+
+TEXT: /[^@\^\[\]\|&$~\r\n]+/
+texto: (TEXT | symbol_macro)+
+
+start: ptsize_line (pointer_chain)*
+ptsize_line: "%PTSIZE=" variable_value
+
+pointer_chain: AT+ macro_block*
+AT: "@" | "^"
+
+variables: variable* | macro_block
+variable: "%" CNAME /\s*=\s*/ variable_value
+
+variable_value: INT    -> number
+              | HEXINT -> hex_number
+
+ref18_macro: "[REF18" HEXINT "]"
+selection_macro: /\[SELECTION\s+/i HEXINT (HEXINT | CNAME) HEXINT "]"
+reference_macro: /\[REF19\s+/i HEXINT HEXINT "]"
+macro_block: portrait_macro
+    | selection_macro
+    | textbox_macro
+    | texto
+    | inline_color
+    | party_macro
+    | unk_macro
+    | zenny_macro
+    | duration_macro
+    | effect_macro
+    | typing_macro
+    | reference_macro
+    | placeholder_macro
+    | ref18_macro
+	| symbol2_macro
+	| inventory_macro
+	| inline_string
+	| portrait_clear
+inventory_macro: "[INV" HEXINT HEXINT "]"
+inline_color: /\[COLOR\s*=\s*/i HEXINT "]" (texto | placeholder_macro | symbol2_macro | inventory_macro | party_macro | inline_string)+ /\[\/COLOR\] ?/i
+textbox_macro: /\[TB\s+/i (CNAME | HEXINT) (CNAME | HEXINT) "]"
+portrait_macro: /\[POR\s+/i (CNAME | HEXINT) HEXINT (CNAME | HEXINT) HEXINT "]"
+portrait_clear: /\[PORCLEAR\]/ 
+symbol2_macro: /\[SYMBOL2\s+/i HEXINT "]"
+placeholder_macro: /\[PLACEHOLDER\s+/i HEXINT "]"
+duration_macro: /\[DUR\s+/i HEXINT "]"
+party_macro: /\[PARTY\s+/i (CNAME|HEXINT) "]"
+symbol_macro: /\[SYMBOL\s+/i HEXINT "]"
+typing_macro: /\[TYPE\s+/i HEXINT "]"
+unk_macro: /\[UNK\s+/i HEXINT "]"
+zenny_macro: /\[ZENNY\s+/i (CNAME|HEXINT) "]"
+
+line_break: "|" NEWLINE?
+page_break: "&" NEWLINE?
+string_end: "$" NEWLINE?
+final_string_end: "$~" NEWLINE?
+
+inline_string: line_break
+             | page_break
+             | string_end
+             | final_string_end
+
+effect_macro: EFFECT_START texto+ EFFECT_END CNAME "]"
+EFFECT_START: /\[EFFECT\]/i
+EFFECT_END: /\[\/EFFECT\s*=\s*/i
+
+SPACE: " "
+PUNCT: "(" | ")" | "," | "-" | "?" | "!" | "+" | "'" | ":" | "%" | "."
