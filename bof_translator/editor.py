@@ -5,11 +5,9 @@ from pathlib import Path
 from emi_tools import validate, find_toc, find_toc2, browse_toc_dat, find_toc_pc #type: ignore
 import traceback
 
-def editor(source_filename, verbose, new, mode, copy, double_pointer, original_len, byte_string, ciclo=0, original_len_total=0):
-    if double_pointer and mode == "4":
-        from parser4_double_pointer import parser4 as parser, SyntaxTransformer, Processor
-    elif mode == "3":
-        from parser3 import parser3 as parser, SyntaxTransformer, Processor
+def editor(source_filename, verbose, new, mode, copy, original_len, byte_string, ciclo=0, original_len_total=0):
+    if mode == "3":
+        from parser3 import parser3 as parser, process_text
     elif mode == "4":
         from parser4 import parser4 as parser, process_text
     elif mode == "5":

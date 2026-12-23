@@ -147,7 +147,6 @@ def process_text_init(source_filename, posicao=0):
         # Para antes do %
         source_parte = source[posicao:fim]
         Fim_texto = fim
-    print(f"[INIT] primeiros bytes da parte = {source_parte[:30]!r}", flush=True)
 
     source_tree = parser4.parse(source_parte)
 
@@ -159,9 +158,7 @@ def process_text_init(source_filename, posicao=0):
     byte_string, original_len = Processor(
         ptsize=ptsize
     ).process(source_transform)
-    print(f"[INIT] byte_string len = {len(byte_string)}", flush=True)
 
-    print(f"[INIT] Fim_texto = {Fim_texto}", flush=True)
     return byte_string, original_len, Fim_texto
 
 def process_text(source_filename, posicao=0):
@@ -248,7 +245,6 @@ class SyntaxTransformer(Transformer):
         return merged
 
     def start(self, items):
-
         #print("===== START =====")
         #for i, item in enumerate(items):
             #print(i, type(item), repr(item))
@@ -433,9 +429,6 @@ class SyntaxTransformer(Transformer):
         value = int(str(m[1]), 16)
         return [value]
 
-    def unknown_macro(self, m):
-        return m[1] % 255
-
     def textbox_macro(self, m):
 
         textbox_pos = str(m[1]).upper()
@@ -495,10 +488,6 @@ class SyntaxTransformer(Transformer):
         byte2 = int(str(m[2]), 16)
 
         return [0x19, byte1, byte2]
-
-
-    def multiline_formatting(self, f):
-        return f[0]
 
 
 class Processor():

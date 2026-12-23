@@ -80,7 +80,12 @@ cli_parser.add_argument(
 def main():
     args = cli_parser.parse_args()
     if args.operation.lower() == "edit":
-        from parser4 import process_text
+        if args.mode == "3":
+            from parser3 import process_text
+        elif args.mode == "4":
+            from parser4 import process_text
+        else:
+            raise ValueError(f"Modo inválido para edit: {args.mode}")
 
         txt_pos = 0
         toc_pos = 0
@@ -94,7 +99,6 @@ def main():
             args.new,
             args.mode,
             args.copy,
-            args.double,
             resultado[1],
             resultado[0],
         )
@@ -111,7 +115,6 @@ def main():
             args.new,
             args.mode,
             args.copy,
-            args.double,
             resultado2[1],
             resultado2[0],
         )
