@@ -1,59 +1,63 @@
-%import common.INT -> INT
 %import common.DIGIT -> DIGIT
 %import common.HEXDIGIT -> HEXDIGIT
 %import common.CNAME -> CNAME
-%import common.NEWLINE -> NEWLINE
-%import common.LETTER -> LETTER
 %import common.ESCAPED_STRING -> ESCAPED_STRING 
+%import common.WS
+%ignore WS
 
-start: variables? content
-variables: variable*
-variable: "%" CNAME  /\s*=\s*/ variable_value NEWLINE?
-variable_value: variable_int_value -> int_var | ESCAPED_STRING -> string_var
-variable_int_value: INT -> number | HEXINT -> hex_number
-HEXINT: "0x" HEXDIGIT*
+INT: /[0-9]+/
+NEWLINE: /\r?\n/
+HEXINT: /0x[0-9a-fA-F]+/
 
-safe_chars: (LETTER | DIGIT) -> safe_alphanum | SPACE -> space | PUNCT -> punct
+TEXT: /[^@\^\[\]\|&$~\r\n]+/
+texto: (TEXT | symbol_macro)+
+
+start: ptsize_line (pointer_chain)*
+ptsize_line: "%PTSIZE=" variable_value
+
+pointer_chain: AT+ macro_block*
+AT: "@" | "^"
+
+variables: variable* | macro_block
+variable: "%" CNAME /\s*=\s*/ variable_value
+
+variable_value: INT    -> number
+              | HEXINT -> hex_number
+
+macro_block: selection_macro
+    | textbox_macro
+    | texto
+    | inline_color
+    | party_macro
+    | unk_macro
+    | duration_macro
+    | effect_macro
+    | placeholder_macro
+	| inline_string
+
+selection_macro: /\[SELECTION\s+/i HEXINT (HEXINT | CNAME) HEXINT "]"
+inline_color: /\[COLOR\s*=\s*/i HEXINT "]" (texto | placeholder_macro | party_macro | inline_string)+ /\[\/COLOR\] ?/i
+textbox_macro: /\[TB\s+/i (CNAME | HEXINT) (CNAME | HEXINT) "]"
+placeholder_macro: /\[PLACEHOLDER\s+/i HEXINT "]"
+duration_macro: /\[DUR\s+/i HEXINT "]"
+party_macro: /\[PARTY\s+/i (CNAME|HEXINT) "]"
+symbol_macro: /\[SYMBOL\s+/i HEXINT "]"
+unk_macro: /\[UNK\s+/i HEXINT "]"
+
+line_break: "|" NEWLINE?
+page_break: "&" NEWLINE?
+string_end: "$" NEWLINE?
+final_string_end: "$~" NEWLINE?
+
+inline_string: line_break
+             | page_break
+             | final_string_end
+             | string_end
+
+
+effect_macro: EFFECT_START texto+ EFFECT_END CNAME "]"
+EFFECT_START: /\[EFFECT\]/i
+EFFECT_END: /\[\/EFFECT\s*=\s*/i
+
 SPACE: " "
-PUNCT: "(" | ")" | "," | "-" | "." | "/" | "?" | "!" | "+" | "'" | ":" | "\"" | "%"
-content: (content_string)*
-content_string: "^" string /\$\s*/
-string: string_text*
-string_text: (inline_string|multiline_formatting)*
-?inline_string.-1: inline_segment 
-    | inline_segment NEWLINE  -> end_newline
-    | inline_segment "|" NEWLINE -> end_newbox
-    | inline_segment "\\" NEWLINE -> end_null
-?inline_segment: inline_formatting
-?inline_formatting: inline_formatting inline_color inline_formatting_child 
-    | inline_formatting inline_effect inline_formatting_child 
-    | inline_formatting_child
-inline_color: color_start inline_segment color_end
-color_start: /\[\s*COLOR\s*=\s*/i CNAME /\s*\]\s*/
-color_end: /\[\s*\/COLOR\s*\]/i
-inline_effect: effect_start inline_segment effect_end
-effect_start:  /\[\s*EFFECT\s*\]/i
-effect_end:  /\[\s*\/EFFECT\s*=\s*/i CNAME /\s*\]\s*/
-?inline_formatting_child: inline_formatting_child "#" inline_formatting_grandchild -> pause
-    | inline_formatting_child "@" inline_formatting_grandchild -> pointer
-    | inline_formatting_child macro_block inline_formatting_grandchild -> inline_macro
-    | inline_formatting_grandchild
-macro_block: /\[\s*/ macro_name /\s*\]/
-macro_name: textbox_macro -> textbox_start
-    | party_macro  -> party_start
-    | selection_macro -> selection_start
-    | placeholder_macro -> placeholder_start
-    | symbol_macro -> symbol_start
-    | duration_macro -> duration_start
-textbox_macro: /TB\s+/i CNAME /\s+/ CNAME
-party_macro: /PARTY\s+/i CNAME
-selection_macro: /SELECTION\s+/i variable_int_value /\s+/ CNAME /\s+/ variable_int_value
-placeholder_macro: /PLACEHOLDER\s+/i variable_int_value
-symbol_macro: /SYMBOL\s+/i  variable_int_value
-duration_macro: /DUR\s+/i variable_int_value
-?inline_formatting_grandchild: safe_text
-safe_text: safe_chars*
-
-multiline_formatting: multiline_color | multiline_effect
-multiline_color: color_start inline_string* color_end
-multiline_effect: effect_start inline_string* effect_end
+PUNCT: "(" | ")" | "," | "-" | "." | "/" | "?" | "!" | "+" | "~" | "&" | "'" | ":" | "\"" | ";" | "%"
