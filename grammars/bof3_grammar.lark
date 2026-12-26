@@ -3,17 +3,13 @@
 %import common.CNAME -> CNAME
 %import common.ESCAPED_STRING -> ESCAPED_STRING 
 %import common.WS
-%ignore WS
 
 INT: /[0-9]+/
 NEWLINE: /\r?\n/
 HEXINT: /0x[0-9a-fA-F]+/
 
-TEXT: /[^@\^\[\]\|&$~\r\n]+/
-texto: (TEXT | symbol_macro)+
-
 start: ptsize_line (pointer_chain)*
-ptsize_line: "%PTSIZE=" variable_value
+ptsize_line: "%PTSIZE=" variable_value NEWLINE?
 
 pointer_chain: AT+ macro_block*
 AT: "@" | "^"
@@ -35,14 +31,17 @@ macro_block: selection_macro
     | placeholder_macro
 	| inline_string
 
-selection_macro: /\[SELECTION\s+/i HEXINT (HEXINT | CNAME) HEXINT "]"
-inline_color: /\[COLOR\s*=\s*/i HEXINT "]" (texto | placeholder_macro | party_macro | inline_string)+ /\[\/COLOR\] ?/i
-textbox_macro: /\[TB\s+/i (CNAME | HEXINT) (CNAME | HEXINT) "]"
-placeholder_macro: /\[PLACEHOLDER\s+/i HEXINT "]"
-duration_macro: /\[DUR\s+/i HEXINT "]"
-party_macro: /\[PARTY\s+/i (CNAME|HEXINT) "]"
-symbol_macro: /\[SYMBOL\s+/i HEXINT "]"
-unk_macro: /\[UNK\s+/i HEXINT "]"
+inline_color: /\[COLOR/i _TAG_WS? "=" _TAG_WS? HEXINT "]" (texto | placeholder_macro | party_macro | inline_string)+ /\[\/COLOR\]/i
+selection_macro: /\[SELECTION/i _TAG_WS HEXINT _TAG_WS (HEXINT | CNAME) _TAG_WS HEXINT "]"
+textbox_macro: /\[TB/i _TAG_WS (CNAME | HEXINT) _TAG_WS (CNAME | HEXINT) "]"
+party_macro: /\[PARTY/i _TAG_WS (CNAME | HEXINT) "]"
+placeholder_macro: /\[PLACEHOLDER/i _TAG_WS HEXINT "]"
+duration_macro: /\[DUR/i _TAG_WS HEXINT "]"
+symbol_macro: /\[SYMBOL/i _TAG_WS HEXINT "]"
+unk_macro: /\[UNK/i _TAG_WS HEXINT "]"
+
+option_break: "\\"
+_TAG_WS.2: /\s+/
 
 line_break: "|" NEWLINE?
 page_break: "&" NEWLINE?
@@ -50,9 +49,10 @@ string_end: "$" NEWLINE?
 final_string_end: "$~" NEWLINE?
 
 inline_string: line_break
-             | page_break
-             | final_string_end
-             | string_end
+            | page_break
+            | option_break
+            | final_string_end
+            | string_end
 
 
 effect_macro: EFFECT_START texto+ EFFECT_END CNAME "]"
@@ -60,4 +60,9 @@ EFFECT_START: /\[EFFECT\]/i
 EFFECT_END: /\[\/EFFECT\s*=\s*/i
 
 SPACE: " "
-PUNCT: "(" | ")" | "," | "-" | "." | "/" | "?" | "!" | "+" | "~" | "&" | "'" | ":" | "\"" | ";" | "%"
+PUNCT: "(" | ")" | "," | "-" | "." | "/" | "?" | "!" | "+" | "~" | "'" | ":" | "\"" | ";" | "%" | "•" | "=" | "‥"
+space: SPACE
+punct: PUNCT
+
+TEXT: /[A-Za-z0-9#]+/
+texto: (TEXT | space | punct | symbol_macro)+
