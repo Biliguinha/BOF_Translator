@@ -64,8 +64,8 @@ cli_parser.add_argument(
 cli_parser.add_argument(
     '-m',
     '--mode',
-    choices=['3', '4', '5'],
-    help='set the mode (3, 4 or 5)')
+    choices=['3', '4', '5', '6'],
+    help='set the mode (3, 4, 5 or 6)')
 cli_parser.add_argument(
     '-t', 
     '--toc',

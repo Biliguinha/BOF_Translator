@@ -36,6 +36,7 @@ def find_toc(toc, start_index=0):
         b"\x00\x00\x01\x80",
         b"\x00\x18\x02\x80",
         b"\x00\xA0\x01\x80",
+        #b"\x00\x0C\x1D\x80"
     )
 
     for i in range(start_index, len(toc_entries)):
@@ -63,6 +64,7 @@ def find_toc2(emi):
         b"\x00\x00\x01\x80",
         b"\x00\x18\x02\x80",
         b"\x00\xA0\x01\x80",
+        #b"\x00\x0C\x1D\x80",
     )
 
     for i in range(count):
@@ -177,3 +179,21 @@ def find_toc_pc(toc_entries, source_file):
     source_file.seek(original_pos)
     return None
 
+def sections(data):
+    if len(data) < 0x800 or data[8:16] != b"MATH_TBL":
+        raise ValueError("Cabeçalho MATH_TBL ausente")
+    count = int.from_bytes(data[:2], "little")
+    if 16 * (count + 1) > 0x800:
+        raise ValueError("Tabela externa excede o cabeçalho")
+    start = 0x800
+    for i in range(count):
+        entry = 0x10 * (i + 1)
+        size = int.from_bytes(data[entry:entry + 4], "little")
+        if start + size > len(data):
+            raise ValueError(f"Seção {i} fora do arquivo")
+        signature = data[entry + 4:entry + 8]
+        print(f"Seção {i}: início=0x{start:X} ({start}) | assinatura={signature.hex(' ').upper()}")
+        if signature == bytes.fromhex("00 A0 01 80"):
+            yield i, start, data[start:start + size]
+        padding = -size % 2048
+        start += size + padding
